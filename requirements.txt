@@ -1,0 +1,6 @@
+requests
+pandas
+numpy
+gspread
+oauth2client
+gspread-formatting
