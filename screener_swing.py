@@ -74,7 +74,6 @@ FNO_STOCKS = {
     "IRFC"       : ("NSE_EQ|INE053F01010", "Finance"),
 }
 
-
 # ── Google Sheets connection ───────────────
 def get_worksheet():
     if not CREDS_JSON or not SHEET_ID:
@@ -93,10 +92,11 @@ def fetch_daily_ohlc(ikeys):
     params={"instrument_key":",".join(ikeys),"interval":"1d"}
     r=requests.get(BASE_URL,headers=HEADERS,params=params,timeout=15)
     if r.status_code!=200:
+        print("Fetch error:",r.status_code,r.text)
         return None,f"HTTP_{r.status_code}"
     return r.json(),"ok"
+
 def analyse(symbol,ikey,sector,data):
-    # Upstox v3 OHLC returns dict keyed by instrument_key
     ohlc=data.get("data",{}).get(ikey,{}).get("ohlc",{})
     if not ohlc: return None,"NO_DATA"
     df=pd.DataFrame([ohlc])
