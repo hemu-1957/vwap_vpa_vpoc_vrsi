@@ -198,9 +198,9 @@ def run_scan():
 
     results=[]
 
-    # 2. Indices via v3 OHLC
+    # 2. Indices (use fallback)
     for sym,ikey in INDEX_ANALYSIS.items():
-        res,st=analyse_index(sym,ikey)
+        res,st = fetch_with_fallback(sym, ikey, "Index")
         if res:
             results.append(res)
             print(f"{sym}: {res['signal']} Score={res['score']}")
@@ -208,9 +208,9 @@ def run_scan():
             print(f"{sym}: {st}")
         time.sleep(0.2)
 
-    # 3. Equities via v2 historical
+    # 3. Equities (use fallback)
     for sym,(ikey,sec) in FNO_STOCKS.items():
-        res,st=analyse_equity(sym,ikey,sec)
+        res,st = fetch_with_fallback(sym, ikey, sec)
         if res:
             results.append(res)
             print(f"{sym}: {res['signal']} Score={res['score']}")
@@ -229,3 +229,4 @@ def main():
 
 if __name__=="__main__":
     main()
+
