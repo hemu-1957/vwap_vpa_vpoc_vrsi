@@ -71,21 +71,18 @@ def compute_vpa(df):
     if len(df) < 3:
         return "WEAK", 0.0
 
-    # Handle NaN or missing volumes safely
-    vol_series = df["volume"].fillna(0)
-    vol_mean   = vol_series.mean()
-    vol_std    = max(np.nan_to_num(vol_series.std(), nan=1.0), 1.0)
-
+    vol_mean = df["volume"].mean()
+    vol_std = max(df["volume"].std(), 1)
     last  = df.iloc[-1]
-    vol   = last.get("volume", 0.0) or 0.0
-    rng   = (last.get("high", 0.0) - last.get("low", 0.0)) or 0.0
-    close = last.get("close", 0.0)
-    open_ = last.get("open", 0.0)
+    vol   = last["volume"]
+    rng   = last["high"] - last["low"]
+    close = last["close"]
+    open_ = last["open"]
 
     if rng <= 0:
         return "WEAK", float(vol)
 
-    close_pos = (close - last["low"]) / rng if rng > 0 else 0.5
+    close_pos = (close - last["low"]) / rng   # 0=bottom, 1=top
     is_up     = close >= open_
     vol_ratio = vol / vol_mean if vol_mean > 0 else 1.0
 
@@ -110,7 +107,6 @@ def compute_vpa(df):
         signal = "WEAK"
 
     return signal, round(float(vol_ratio), 2)
-
 
 # ─────────────────────────────────────────
 #  VRSI  (Volume-Weighted RSI)
