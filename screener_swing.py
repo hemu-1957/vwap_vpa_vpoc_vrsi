@@ -48,25 +48,27 @@ def fetch_and_resample(ikey):
     now  = datetime.datetime.now(IST)
     to_d = now.date()
     from_d = to_d - datetime.timedelta(days=LOOKBACK_DAYS*2)
+
     url = f"{BASE_URL}/historical-candle/{ikey}/{CANDLE_INT}/{from_d.isoformat()}/{to_d.isoformat()}"
     try:
         r = requests.get(url, headers=HEADERS, timeout=15)
     except requests.exceptions.ConnectionError:
-        return None,"NO_INTERNET"
-    if r.status_code == 401: return None,"TOKEN_EXPIRED"
-    if r.status_code != 200: return None,f"HTTP_{r.status_code}"
-    candles = r.json().get("data",{}).get("candles",[])
-    if not candles: return None,"NO_DATA"
+        return None, "NO_INTERNET"
+    if r.status_code == 401: return None, "TOKEN_EXPIRED"
+    if r.status_code != 200: return None, f"HTTP_{r.status_code}"
 
-    df = pd.DataFrame(candles,columns=["timestamp","open","high","low","close","volume","oi"])
-    df["timestamp"]=pd.to_datetime(df["timestamp"])
+    candles = r.json().get("data", {}).get("candles", [])
+    if not candles: return None, "NO_DATA"
+
+    df = pd.DataFrame(candles, columns=["timestamp","open","high","low","close","volume","oi"])
+    df["timestamp"] = pd.to_datetime(df["timestamp"])
     for col in ["open","high","low","close","volume"]:
-        df[col]=pd.to_numeric(df[col],errors="coerce")
-    df=df.dropna().sort_values("timestamp").set_index("timestamp")
+        df[col] = pd.to_numeric(df[col], errors="coerce")
+    df = df.dropna().sort_values("timestamp").set_index("timestamp")
 
-    df1h=df.resample(RESAMPLE).agg({"open":"first","high":"max","low":"min","close":"last","volume":"sum"})
-    df1h=df1h.dropna().reset_index()
-    return (None,"TOO_FEW_BARS") if len(df1h)<3 else (df1h,"ok")
+    df1h = df.resample(RESAMPLE).agg({"open":"first","high":"max","low":"min","close":"last","volume":"sum"})
+    df1h = df1h.dropna().reset_index()
+    return (None, "TOO_FEW_BARS") if len(df1h) < 3 else (df1h, "ok")
 
 def analyse(symbol,ikey,sector):
     df,err=fetch_and_resample(ikey)
