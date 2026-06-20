@@ -66,28 +66,74 @@ def check_token():
         print("✗ Token invalid:",r.status_code,r.text)
         return False
 
-# ── Fetch indices via v3 OHLC ───────────────
-def fetch_index_ohlc(ikey):
-    url="https://api.upstox.com/v3/market-quote/ohlc"
-    params={"instrument_key":ikey,"interval":"1d"}
-    r=requests.get(url,headers=HEADERS,params=params,timeout=15)
-    if r.status_code!=200: return None,f"HTTP_{r.status_code}"
-    return r.json(),"ok"
+def fetch_with_fallback(symbol, ikey, sector):
+    """
+    Try v3 OHLC first. If NO_DATA or HTTP error, fall back to v2 historical candles.
+    Returns (result_dict, status)
+    """
 
-# ── Fetch equities via v2 historical ───────
-def fetch_equity_daily(ikey):
-    to_d=datetime.date.today()
-    from_d=to_d-datetime.timedelta(days=5)
-    url=f"https://api.upstox.com/v2/historical-candle/{ikey}/day/{from_d.isoformat()}/{to_d.isoformat()}"
-    r=requests.get(url,headers=HEADERS,timeout=15)
-    if r.status_code!=200: return None,f"HTTP_{r.status_code}"
-    candles=r.json().get("data",{}).get("candles",[])
-    if not candles: return None,"NO_DATA"
-    df=pd.DataFrame(candles,columns=["ts","open","high","low","close","volume","oi"])
-    df["open"]=pd.to_numeric(df["open"]); df["high"]=pd.to_numeric(df["high"])
-    df["low"]=pd.to_numeric(df["low"]); df["close"]=pd.to_numeric(df["close"])
-    df["volume"]=pd.to_numeric(df["volume"])
-    return df,"ok"
+    # --- Try v3 OHLC ---
+    try:
+        url_v3 = "https://api.upstox.com/v3/market-quote/ohlc"
+        params = {"instrument_key": ikey, "interval": "1d"}
+        r = requests.get(url_v3, headers=HEADERS, params=params, timeout=15)
+        if r.status_code == 200:
+            ohlc = r.json().get("data", {}).get(ikey, {}).get("ohlc", {})
+            if ohlc:
+                df = pd.DataFrame([ohlc])
+                df["open"]=pd.to_numeric(df["open"]); df["high"]=pd.to_numeric(df["high"])
+                df["low"]=pd.to_numeric(df["low"]); df["close"]=pd.to_numeric(df["close"])
+                df["volume"]=pd.to_numeric(df.get("volume",0))
+                df["vwap"]=compute_vwap(df); df["vrsi"]=compute_vrsi(df); df["atr"]=compute_atr(df)
+                vpoc_price,_=compute_vpoc(df); vpa_sig,vpa_ratio=compute_vpa(df)
+                last=df.iloc[-1]; price=float(last["close"])
+                sig=build_signals(price=price,vwap=last["vwap"],vpoc=vpoc_price,
+                                  vrsi=last["vrsi"],vpa_sig=vpa_sig,
+                                  atr_pct=last["atr"]/price*100 if price>0 else 0,
+                                  change=(price-df.iloc[0]["open"])/df.iloc[0]["open"]*100,
+                                  atr_abs=last["atr"],include_ohl=False)
+                return {
+                    "s":symbol,"sec":sector,"price":round(price,2),
+                    "change":round((price-df.iloc[0]["open"])/df.iloc[0]["open"]*100,2),
+                    "vwap":round(last["vwap"],2),"vrsi":round(last["vrsi"],1),
+                    "atrAbs":round(last["atr"],2),"vpoc":round(vpoc_price,2),
+                    "vpaSig":vpa_sig,"signal":sig["overall"],"score":sig["score"]
+                }, "ok"
+    except Exception as e:
+        print(f"{symbol}: v3 error {e}")
+
+    # --- Fall back to v2 historical ---
+    try:
+        to_d = datetime.date.today()
+        from_d = to_d - datetime.timedelta(days=5)
+        url_v2 = f"https://api.upstox.com/v2/historical-candle/{ikey}/day/{from_d.isoformat()}/{to_d.isoformat()}"
+        r = requests.get(url_v2, headers=HEADERS, timeout=15)
+        if r.status_code == 200:
+            candles = r.json().get("data", {}).get("candles", [])
+            if candles:
+                df = pd.DataFrame(candles, columns=["ts","open","high","low","close","volume","oi"])
+                df["open"]=pd.to_numeric(df["open"]); df["high"]=pd.to_numeric(df["high"])
+                df["low"]=pd.to_numeric(df["low"]); df["close"]=pd.to_numeric(df["close"])
+                df["volume"]=pd.to_numeric(df["volume"])
+                df["vwap"]=compute_vwap(df); df["vrsi"]=compute_vrsi(df); df["atr"]=compute_atr(df)
+                vpoc_price,_=compute_vpoc(df); vpa_sig,vpa_ratio=compute_vpa(df)
+                last=df.iloc[-1]; price=float(last["close"])
+                sig=build_signals(price=price,vwap=last["vwap"],vpoc=vpoc_price,
+                                  vrsi=last["vrsi"],vpa_sig=vpa_sig,
+                                  atr_pct=last["atr"]/price*100 if price>0 else 0,
+                                  change=(price-df.iloc[0]["open"])/df.iloc[0]["open"]*100,
+                                  atr_abs=last["atr"],include_ohl=False)
+                return {
+                    "s":symbol,"sec":sector,"price":round(price,2),
+                    "change":round((price-df.iloc[0]["open"])/df.iloc[0]["open"]*100,2),
+                    "vwap":round(last["vwap"],2),"vrsi":round(last["vrsi"],1),
+                    "atrAbs":round(last["atr"],2),"vpoc":round(vpoc_price,2),
+                    "vpaSig":vpa_sig,"signal":sig["overall"],"score":sig["score"]
+                }, "ok"
+    except Exception as e:
+        print(f"{symbol}: v2 error {e}")
+
+    return None, "NO_DATA"
 
 # ── Analyse functions ───────────────
 def analyse_equity(symbol,ikey,sector):
