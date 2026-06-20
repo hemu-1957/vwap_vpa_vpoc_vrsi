@@ -1,6 +1,6 @@
 """
 HYBRID SWING Screener — VWAP · VPOC · VPA · VRSI
-- Token check (v3 /user/profile)
+- Token check (v2 /user/profile)
 - Indices via v3 OHLC
 - Equities via v2 historical candles
 Writes results into Google Sheet ("swing" tab)
@@ -55,9 +55,9 @@ def get_worksheet():
         ws=wb.add_worksheet(title="swing",rows=300,cols=30)
     return ws
 
-# ── Token check ───────────────
+# ── Token check (v2 profile) ───────────────
 def check_token():
-    url="https://api.upstox.com/v3/user/profile"
+    url="https://api.upstox.com/v2/user/profile"
     r=requests.get(url,headers=HEADERS,timeout=10)
     if r.status_code==200:
         print("✓ Token is valid")
@@ -89,7 +89,7 @@ def fetch_equity_daily(ikey):
     df["volume"]=pd.to_numeric(df["volume"])
     return df,"ok"
 
-# ── Analyse function ───────────────
+# ── Analyse functions ───────────────
 def analyse_equity(symbol,ikey,sector):
     df,status=fetch_equity_daily(ikey)
     if df is None: return None,status
@@ -139,10 +139,8 @@ def write_to_sheets(results):
     ws=get_worksheet()
     rows=[["Symbol","Sector","Price","Change%","VWAP","VRSI","ATR","VPOC","VPA_Sig","Signal","Score"]]
     for r in results:
-        rows.append([
-            r["s"], r["sec"], r["price"], r["change"], r["vwap"], r["vrsi"],
-            r["atrAbs"], r["vpoc"], r["vpaSig"], r["signal"], r["score"]
-        ])
+        rows.append([r["s"],r["sec"],r["price"],r["change"],r["vwap"],r["vrsi"],
+                     r["atrAbs"],r["vpoc"],r["vpaSig"],r["signal"],r["score"]])
     ws.clear()
     ws.update(values=rows, range_name="A1")
     print("✓ Data written to Google Sheet (swing tab)")
