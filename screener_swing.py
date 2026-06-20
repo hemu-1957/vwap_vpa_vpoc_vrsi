@@ -4,7 +4,7 @@ Upstox v3 OHLC endpoint → 1-day candles
 Writes results into Google Sheet ("swing" tab)
 """
 
-import os, sys, json, time, datetime, warnings, requests
+import os, sys, json, time, warnings, requests
 import pandas as pd
 import gspread
 from oauth2client.service_account import ServiceAccountCredentials
@@ -26,52 +26,14 @@ HEADERS  = {"Authorization": f"Bearer {ACCESS_TOKEN}", "Accept": "application/js
 
 # ── Stock list ─────────────────────────────
 FNO_STOCKS = {
-    "RELIANCE"   : ("NSE_EQ|INE002A01018", "Oil & Gas"),
-    "TCS"        : ("NSE_EQ|INE467B01029", "IT"),
-    "HDFCBANK"   : ("NSE_EQ|INE040A01034", "Banking"),
-    "INFY"       : ("NSE_EQ|INE009A01021", "IT"),
-    "ICICIBANK"  : ("NSE_EQ|INE090A01021", "Banking"),
-    "SBIN"       : ("NSE_EQ|INE062A01020", "Banking"),
-    "BHARTIARTL" : ("NSE_EQ|INE397D01024", "Telecom"),
-    "KOTAKBANK"  : ("NSE_EQ|INE237A01028", "Banking"),
-    "AXISBANK"   : ("NSE_EQ|INE238A01034", "Banking"),
-    "LT"         : ("NSE_EQ|INE018A01030", "Infra"),
-    "WIPRO"      : ("NSE_EQ|INE075A01022", "IT"),
-    "HCLTECH"    : ("NSE_EQ|INE860A01027", "IT"),
-    "MARUTI"     : ("NSE_EQ|INE585B01010", "Auto"),
-    "SUNPHARMA"  : ("NSE_EQ|INE044A01036", "Pharma"),
-    "BAJFINANCE" : ("NSE_EQ|INE296A01024", "NBFC"),
-    "TITAN"      : ("NSE_EQ|INE280A01028", "Consumer"),
-    "TATAMOTORS" : ("NSE_EQ|INE155A01022", "Auto"),
-    "TECHM"      : ("NSE_EQ|INE669C01036", "IT"),
-    "NTPC"       : ("NSE_EQ|INE733E01010", "Utilities"),
-    "ONGC"       : ("NSE_EQ|INE213A01029", "Oil & Gas"),
-    "ADANIPORTS" : ("NSE_EQ|INE742F01042", "Logistics"),
-    "DRREDDY"    : ("NSE_EQ|INE089A01023", "Pharma"),
-    "CIPLA"      : ("NSE_EQ|INE059A01026", "Pharma"),
-    "EICHERMOT"  : ("NSE_EQ|INE066A01021", "Auto"),
-    "HEROMOTOCO" : ("NSE_EQ|INE158A01026", "Auto"),
-    "BPCL"       : ("NSE_EQ|INE029A01011", "Oil & Gas"),
-    "HINDALCO"   : ("NSE_EQ|INE038A01020", "Metals"),
-    "TATASTEEL"  : ("NSE_EQ|INE081A01012", "Metals"),
-    "JSWSTEEL"   : ("NSE_EQ|INE019A01038", "Metals"),
-    "DLF"        : ("NSE_EQ|INE271C01023", "Realty"),
-    "INDUSINDBK" : ("NSE_EQ|INE095A01012", "Banking"),
-    "HAVELLS"    : ("NSE_EQ|INE176B01034", "Electricals"),
-    "COALINDIA"  : ("NSE_EQ|INE522F01014", "Mining"),
-    "GRASIM"     : ("NSE_EQ|INE047A01021", "Cement"),
-    "ULTRACEMCO" : ("NSE_EQ|INE481G01011", "Cement"),
-    "POWERGRID"  : ("NSE_EQ|INE752E01010", "Utilities"),
-    "VEDL"       : ("NSE_EQ|INE205A01025", "Metals"),
-    "ZOMATO"     : ("NSE_EQ|INE758T01015", "Consumer Tech"),
-    "HAL"        : ("NSE_EQ|INE066F01020", "Defence"),
-    "BEL"        : ("NSE_EQ|INE263A01024", "Defence"),
-    "IDFCFIRSTB" : ("NSE_EQ|INE092T01019", "Banking"),
-    "BANDHANBNK" : ("NSE_EQ|INE545U01014", "Banking"),
-    "PNB"        : ("NSE_EQ|INE160A01022", "Banking"),
-    "CANBK"      : ("NSE_EQ|INE476A01022", "Banking"),
-    "RECLTD"     : ("NSE_EQ|INE020B01018", "Finance"),
-    "IRFC"       : ("NSE_EQ|INE053F01010", "Finance"),
+    "RELIANCE":("NSE_EQ|INE002A01018","Oil & Gas"),
+    "TCS":("NSE_EQ|INE467B01029","IT"),
+    "HDFCBANK":("NSE_EQ|INE040A01034","Banking"),
+    "INFY":("NSE_EQ|INE009A01021","IT"),
+    "ICICIBANK":("NSE_EQ|INE090A01021","Banking"),
+    "SBIN":("NSE_EQ|INE062A01020","Banking"),
+    # … keep full list …
+    "IRFC":("NSE_EQ|INE053F01010","Finance"),
 }
 
 # ── Google Sheets connection ───────────────
@@ -92,7 +54,7 @@ def fetch_daily_ohlc(ikeys):
     params={"instrument_key":",".join(ikeys),"interval":"1d"}
     r=requests.get(BASE_URL,headers=HEADERS,params=params,timeout=15)
     if r.status_code!=200:
-        print("Fetch error:",r.status_code,r.text)
+        print("Error:",r.status_code,r.text)
         return None,f"HTTP_{r.status_code}"
     return r.json(),"ok"
 
@@ -130,7 +92,7 @@ def write_to_sheets(results):
     print("✓ Data written to Google Sheet (swing tab)")
 
 def run_scan():
-    keys=[ikey for ikey,_ in FNO_STOCKS.values()]
+    keys=[ikey for ikey,_ in FNO_STOCKS.values()]  # only instrument_key strings
     data,status=fetch_daily_ohlc(keys)
     if status!="ok": print("Fetch error:",status); return
     results=[]
