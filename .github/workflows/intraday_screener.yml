@@ -1,0 +1,74 @@
+name: Intraday Screener → Google Sheets
+
+on:
+  schedule:
+    # ── Market hours: 09:15–15:30 IST = 03:45–10:00 UTC (Mon–Fri) ──
+    # Cron minimum granularity is 5 min. We fire every 5 min across
+    # the full IST trading window with a small buffer either side.
+
+    # 03:40 UTC = 09:10 IST  (pre-open buffer)
+    - cron: "40 3 * * 1-5"
+
+    # 03:45 – 04:55 UTC  (09:15 – 10:25 IST)
+    - cron: "45,50,55 3 * * 1-5"
+    - cron: "0,5,10,15,20,25,30,35,40,45,50,55 4 * * 1-5"
+
+    # 05:00 – 05:55 UTC  (10:30 – 11:25 IST)
+    - cron: "0,5,10,15,20,25,30,35,40,45,50,55 5 * * 1-5"
+
+    # 06:00 – 06:55 UTC  (11:30 – 12:25 IST)
+    - cron: "0,5,10,15,20,25,30,35,40,45,50,55 6 * * 1-5"
+
+    # 07:00 – 07:55 UTC  (12:30 – 13:25 IST)
+    - cron: "0,5,10,15,20,25,30,35,40,45,50,55 7 * * 1-5"
+
+    # 08:00 – 08:55 UTC  (13:30 – 14:25 IST)
+    - cron: "0,5,10,15,20,25,30,35,40,45,50,55 8 * * 1-5"
+
+    # 09:00 – 09:55 UTC  (14:30 – 15:25 IST)
+    - cron: "0,5,10,15,20,25,30,35,40,45,50,55 9 * * 1-5"
+
+    # 10:00 UTC = 15:30 IST  (market close — final scan)
+    - cron: "0 10 * * 1-5"
+
+  # Allow manual trigger any time from GitHub Actions tab
+  workflow_dispatch:
+
+jobs:
+  scan:
+    name: Run Intraday Screener
+    runs-on: ubuntu-latest
+    timeout-minutes: 12        # scan takes ~3-4 min; kill if stuck
+
+    steps:
+      # ── 1. Checkout repo ───────────────────────────────────────
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ── 2. Python 3.11 ─────────────────────────────────────────
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      # ── 3. Install dependencies ─────────────────────────────────
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install \
+            requests \
+            pandas \
+            numpy \
+            gspread \
+            oauth2client \
+            gspread-formatting
+
+      # ── 4. Run screener ─────────────────────────────────────────
+      - name: Run Intraday Screener
+        env:
+          UPSTOX_TOKEN:       ${{ secrets.UPSTOX_TOKEN }}
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          MY_SHEET:           ${{ secrets.MY_SHEET }}
+        run: |
+          python screener_intraday_sheets.py
