@@ -1,0 +1,28 @@
+name: Swing Screener
+
+on:
+  workflow_dispatch:   # manual trigger
+
+jobs:
+  run-swing:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: |
+          pip install pandas numpy gspread oauth2client requests
+
+      - name: Run swing screener
+        env:
+          UPSTOX_TOKEN: ${{ secrets.UPSTOX_TOKEN }}
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          MY_SHEET: ${{ secrets.MY_SHEET }}
+        run: |
+          python screener_swing.py
