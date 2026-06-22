@@ -398,7 +398,7 @@ def write_to_sheets(ws, stock_results, index_results, scan_time):
 
     try:
         set_frozen(ws, rows=1)
-        set_frozen(ws, columns=1)
+        
     except Exception as e:
         print(f"  Freeze warning: {e}")
 
