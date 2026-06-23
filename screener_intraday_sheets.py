@@ -817,7 +817,7 @@ def main():
     print("\n  Writing to Google Sheets...")
     write_to_sheets(ws, results, index_results, scan_time)
     print("\n  ✓ Done.\n")
-"""
+
 if __name__ == "__main__":
     main()
 """
@@ -866,3 +866,4 @@ if __name__ == "__main__":
         # Normal live run
         stock_results, index_results = get_live_data()
         write_to_sheets(ws, stock_results, index_results, scan_time="LIVE")
+"""
