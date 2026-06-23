@@ -415,26 +415,23 @@ def write_to_sheets(ws, stock_results, index_results, scan_time):
     n  = len(COLS) - 1
 
     # ↓ REPLACE from here
-    print("  Applying formatting (single batch)...")
-    try:
-        with batch_updater(ws.spreadsheet) as b:
-            for row_idx, meta in enumerate(row_meta, start=1):
-                try:
-                    kind = meta[0]
-                    full = f"A{row_idx}:{col_letter(n)}{row_idx}"
+   print("  Applying formatting (single batch)...")
+try:
+    with batch_updater(ws.spreadsheet) as b:
+        for row_idx, meta in enumerate(row_meta, start=1):
+            try:
+                kind = meta[0]
+                full = f"A{row_idx}:{col_letter(n)}{row_idx}"
 
-                    # ... all your existing formatting logic unchanged ...
+                # ── Header ────────────────────────────────────
+                if kind == "header":
+                    b.format_cell_range(ws, full,
+                        fmt(bg=C["hdr_bg"], fg=C["cyan"], bold=True))
 
-
-                    # ── Header ────────────────────────────────────
-                    if kind == "header":
-                       b.format_cell_range(ws, full,
-                          fmt(bg=C["hdr_bg"], fg=C["cyan"], bold=True))
-
-                    # ── Section divider ───────────────────────────
-                    elif kind == "section":
-                       b.format_cell_range(ws, full,
-                          fmt(bg=C["sec_bg"], fg=C["gray"], bold=True, size=8))
+                # ── Section divider ───────────────────────────
+                elif kind == "section":
+                    b.format_cell_range(ws, full,
+                        fmt(bg=C["sec_bg"], fg=C["gray"], bold=True, size=8))
 
                 # ── Data rows (index + stock) ─────────────────
                 elif kind in ("index", "stock"):
@@ -532,12 +529,12 @@ def write_to_sheets(ws, stock_results, index_results, scan_time):
                         b.format_cell_range(ws,
                             f"{col_letter(CI['OHL_Sig'])}{row_idx}",
                             fmt(bg=base_bg, fg=C["muted"]))
-                    except Exception as row_err:
-                    print(f"  Row {row_idx} format error: {row_err}  meta={meta}")
-                    continue
-
-    except Exception as e:
-        import traceback
+            except Exception as row_err:
+                print(f"  Row {row_idx} format error: {row_err}  meta={meta}")
+                continue
+except Exception as e:
+    print(f"Batch formatting error: {e}")
+     import traceback
         print(f"  Formatting error: {e}")
         traceback.print_exc()
     # ↑ REPLACE until here
