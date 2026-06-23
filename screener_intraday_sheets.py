@@ -858,3 +858,4 @@ mock_stock_results = [
         "Volume": 5354983, "LastCandle": "12:20", "Bars": 38
     }
 ]
+write_to_sheets(ws, mock_stock_results, mock_index_results, scan_time="TEST")
