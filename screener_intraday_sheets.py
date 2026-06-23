@@ -70,6 +70,7 @@ C = {
     "red"       : rgb(255, 75,  75),
     "yellow"    : rgb(255, 205, 0),
     "cyan"      : rgb(0,   195, 215),
+    "teal"      : rgb(0,   210, 180),   # ← ADD THIS (was missing, caused KeyError)
     "orange"    : rgb(255, 159, 67),
     "gray"      : rgb(150, 150, 150),
     "muted"     : rgb(80,  80,  80),
