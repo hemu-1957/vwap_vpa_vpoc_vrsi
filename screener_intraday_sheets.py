@@ -95,7 +95,15 @@ def fmt(bg=None, fg=None, bold=False, size=9, italic=False):
     if bg: kw["backgroundColor"] = bg
     return CellFormat(**kw)
 
-def col_letter(n): return chr(ord("A") + n)
+# REPLACE your current one-liner with this:
+def col_letter(n):
+    """Convert 0-based column index to A, B, ... Z, AA, AB, ..."""
+    result = ""
+    n += 1  # make 1-based
+    while n > 0:
+        n, remainder = divmod(n - 1, 26)
+        result = chr(ord("A") + remainder) + result
+    return result
 
 # ════════════════════════════════════════════
 #  GOOGLE SHEETS CONNECTION
