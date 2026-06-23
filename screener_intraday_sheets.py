@@ -358,7 +358,10 @@ COL_WIDTHS = [
 #  WRITE + FORMAT  (single batch call)
 # ════════════════════════════════════════════
 
-def write_to_sheets(ws, stock_results, index_results, scan_time):
+#def write_to_sheets(ws, stock_results, index_results, scan_time):
+# Replace ws with your actual worksheet object
+def write_to_sheets(ws, mock_stock_results, mock_index_results, scan_time="TEST")
+
 
     rows     = []
     row_meta = []
@@ -817,3 +820,41 @@ def main():
 
 if __name__ == "__main__":
     main()
+# ── Mock data for testing ───────────────────────────────
+mock_index_results = [
+    {
+        "Symbol": "NIFTY",
+        "Sector": "Index",
+        "Price": 22000,
+        "Change%": 0.85,
+        "VWAP": 21950, "VWAP_Diff": 50, "VWAP_Sig": "ABOVE",
+        "VPOC": 21980, "VPOC_Diff": 20, "VPOC_Sig": "ABOVE",
+        "VRSI": 65, "VRSI_Sig": "STRONG",
+        "VPA_Sig": "STRONG", "VPA_Ratio": 1.2,
+        "ATR%": 0.5, "ATR_Abs": 110, "ATR_Sig": "HIGH",
+        "Score": 8, "Signal": "BULLISH", "Side": "BUY",
+        "Entry": 22000, "StopLoss": 21850, "SL%": 0.7,
+        "Target1": 22100, "Target2": 22200, "T1%": 0.45, "T2%": 0.9,
+        "RR": "1:2", "OHL_Sig": "OHL_BULL",
+        "Volume": 1000000, "LastCandle": "15:30", "Bars": 50
+    }
+]
+
+mock_stock_results = [
+    {
+        "Symbol": "RELIANCE",
+        "Sector": "Oil & Gas",
+        "Price": 1320.7,
+        "Change%": -0.62,
+        "VWAP": 1327.0, "VWAP_Diff": -0.47, "VWAP_Sig": "BELOW",
+        "VPOC": 1327.67, "VPOC_Diff": -0.52, "VPOC_Sig": "BELOW",
+        "VRSI": 24.5, "VRSI_Sig": "OVERSOLD",
+        "VPA_Sig": "WEAK", "VPA_Ratio": 0.76,
+        "ATR%": 0.16, "ATR_Abs": 2.07, "ATR_Sig": "LOW",
+        "Score": 3, "Signal": "BEARISH", "Side": "SELL",
+        "Entry": 1320.7, "StopLoss": 1322.77, "SL%": 0.16,
+        "Target1": 1317.59, "Target2": 1315.52, "T1%": 0.24, "T2%": 0.39,
+        "RR": "1:1.5/2.5", "OHL_Sig": "OHL_BEAR",
+        "Volume": 5354983, "LastCandle": "12:20", "Bars": 38
+    }
+]
