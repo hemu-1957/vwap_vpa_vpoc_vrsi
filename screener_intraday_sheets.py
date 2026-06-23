@@ -354,6 +354,10 @@ COL_WIDTHS = [
 #  WRITE + FORMAT  (single batch call)
 # ════════════════════════════════════════════
 
+# ════════════════════════════════════════════
+#  WRITE + FORMAT  (single batch call)
+# ════════════════════════════════════════════
+
 def write_to_sheets(ws, stock_results, index_results, scan_time):
 
     rows     = []
@@ -407,144 +411,133 @@ def write_to_sheets(ws, stock_results, index_results, scan_time):
 
     try:
         set_frozen(ws, rows=1)
-        
     except Exception as e:
         print(f"  Freeze warning: {e}")
 
     CI = {col: idx for idx, col in enumerate(COLS)}
     n  = len(COLS) - 1
 
-    # ↓ REPLACE from here
-   print("  Applying formatting (single batch)...")
-try:
-    with batch_updater(ws.spreadsheet) as b:
-        for row_idx, meta in enumerate(row_meta, start=1):
-            try:
-                kind = meta[0]
-                full = f"A{row_idx}:{col_letter(n)}{row_idx}"
+    # ── Formatting ───────────────────────────
+    print("  Applying formatting (single batch)...")
+    try:
+        with batch_updater(ws.spreadsheet) as b:
+            for row_idx, meta in enumerate(row_meta, start=1):
+                try:
+                    kind = meta[0]
+                    full = f"A{row_idx}:{col_letter(n)}{row_idx}"
 
-                # ── Header ────────────────────────────────────
-                if kind == "header":
-                    b.format_cell_range(ws, full,
-                        fmt(bg=C["hdr_bg"], fg=C["cyan"], bold=True))
+                    if kind == "header":
+                        b.format_cell_range(ws, full,
+                            fmt(bg=C["hdr_bg"], fg=C["cyan"], bold=True))
 
-                # ── Section divider ───────────────────────────
-                elif kind == "section":
-                    b.format_cell_range(ws, full,
-                        fmt(bg=C["sec_bg"], fg=C["gray"], bold=True, size=8))
+                    elif kind == "section":
+                        b.format_cell_range(ws, full,
+                            fmt(bg=C["sec_bg"], fg=C["gray"], bold=True, size=8))
 
-                # ── Data rows (index + stock) ─────────────────
-                elif kind in ("index", "stock"):
-                    signal   = meta[1]
-                    chg      = meta[2]
-                    vrsi_val = meta[3]
-                    score    = meta[4]
-                    vwap_sig = meta[5]
-                    vpa_sig  = meta[6]
-                    ohl_sig  = meta[7]
+                    elif kind in ("index", "stock"):
+                        signal   = meta[1]
+                        chg      = meta[2]
+                        vrsi_val = meta[3]
+                        score    = meta[4]
+                        vwap_sig = meta[5]
+                        vpa_sig  = meta[6]
+                        ohl_sig  = meta[7]
 
-                    if kind == "index":
-                        base_bg  = C["idx_bg"]
-                        base_fg  = C["cyan"]
-                        bold_row = True
-                    else:
-                        i_stock  = meta[8]
-                        base_bg  = C["alt1"] if i_stock % 2 == 0 else C["alt2"]
-                        base_fg  = C["white"]
-                        bold_row = False
+                        if kind == "index":
+                            base_bg  = C["idx_bg"]
+                            base_fg  = C["cyan"]
+                            bold_row = True
+                        else:
+                            i_stock  = meta[8]
+                            base_bg  = C["alt1"] if i_stock % 2 == 0 else C["alt2"]
+                            base_fg  = C["white"]
+                            bold_row = False
 
-                    # Base row
-                    b.format_cell_range(ws, full,
-                        fmt(bg=base_bg, fg=base_fg, bold=bold_row))
+                        # Base row
+                        b.format_cell_range(ws, full,
+                            fmt(bg=base_bg, fg=base_fg, bold=bold_row))
 
-                    # ── Signal cell ───────────────────────────
-                    b.format_cell_range(ws,
-                        f"{col_letter(CI['Signal'])}{row_idx}",
-                        fmt(bg=SIG_BG.get(signal, C["neut_bg"]),
-                            fg=C["white"], bold=True))
-
-                    # ── Side cell ─────────────────────────────
-                    side_fg = (C["green"]  if signal in ("STRONG BULL", "BULLISH", "BREAKOUT")
-                               else C["red"]   if signal in ("STRONG BEAR", "BEARISH")
-                               else C["yellow"])
-                    b.format_cell_range(ws,
-                        f"{col_letter(CI['Side'])}{row_idx}",
-                        fmt(bg=base_bg, fg=side_fg, bold=True))
-
-                    # ── Change% cell ──────────────────────────
-                    chg_fg = C["green"] if chg >= 0 else C["red"]
-                    b.format_cell_range(ws,
-                        f"{col_letter(CI['Change%'])}{row_idx}",
-                        fmt(bg=base_bg, fg=chg_fg, bold=True))
-
-                    # ── VRSI cell ─────────────────────────────
-                    vrsi_fg = (C["green"]  if vrsi_val > 60 else
-                               C["red"]    if vrsi_val < 40 else
-                               C["yellow"])
-                    b.format_cell_range(ws,
-                        f"{col_letter(CI['VRSI'])}{row_idx}",
-                        fmt(bg=base_bg, fg=vrsi_fg, bold=True))
-
-                    # ── Score cell ────────────────────────────
-                    score_fg = (C["green"]  if score >= 7 else
-                                C["yellow"] if score >= 5 else
-                                C["red"])
-                    b.format_cell_range(ws,
-                        f"{col_letter(CI['Score'])}{row_idx}",
-                        fmt(bg=base_bg, fg=score_fg, bold=True))
-
-                    # ── VWAP_Sig cell ─────────────────────────
-                    vsig_fg = (C["green"]  if vwap_sig == "ABOVE" else
-                               C["red"]    if vwap_sig == "BELOW"  else
-                               C["yellow"])
-                    b.format_cell_range(ws,
-                        f"{col_letter(CI['VWAP_Sig'])}{row_idx}",
-                        fmt(bg=base_bg, fg=vsig_fg, bold=True))
-
-                    # ── VPOC_Sig cell ─────────────────────────
-                    vpoc_sig_val = rows[row_idx - 1][CI["VPOC_Sig"]]
-                    vpsig_fg = (C["teal"]   if vpoc_sig_val == "ABOVE" else
-                                C["red"]    if vpoc_sig_val == "BELOW"  else
-                                C["orange"])
-                    b.format_cell_range(ws,
-                        f"{col_letter(CI['VPOC_Sig'])}{row_idx}",
-                        fmt(bg=base_bg, fg=vpsig_fg, bold=True))
-
-                    # ── VPA_Sig cell ──────────────────────────
-                    vpa_fg = VPA_FG.get(vpa_sig, C["gray"])
-                    b.format_cell_range(ws,
-                        f"{col_letter(CI['VPA_Sig'])}{row_idx}",
-                        fmt(bg=base_bg, fg=vpa_fg, bold=True))
-
-                    # ── OHL_Sig cell ──────────────────────────
-                    if ohl_sig == "OHL_BULL":
+                        # Signal cell
                         b.format_cell_range(ws,
-                            f"{col_letter(CI['OHL_Sig'])}{row_idx}",
-                            fmt(bg=C["ohl_bull"], fg=C["green"], bold=True))
-                    elif ohl_sig == "OHL_BEAR":
+                            f"{col_letter(CI['Signal'])}{row_idx}",
+                            fmt(bg=SIG_BG.get(signal, C["neut_bg"]),
+                                fg=C["white"], bold=True))
+
+                        # Side cell
+                        side_fg = (C["green"] if signal in ("STRONG BULL", "BULLISH", "BREAKOUT")
+                                   else C["red"] if signal in ("STRONG BEAR", "BEARISH")
+                                   else C["yellow"])
                         b.format_cell_range(ws,
-                            f"{col_letter(CI['OHL_Sig'])}{row_idx}",
-                            fmt(bg=C["ohl_bear"], fg=C["red"], bold=True))
-                    else:
+                            f"{col_letter(CI['Side'])}{row_idx}",
+                            fmt(bg=base_bg, fg=side_fg, bold=True))
+
+                        # Change% cell
+                        chg_fg = C["green"] if chg >= 0 else C["red"]
                         b.format_cell_range(ws,
-                            f"{col_letter(CI['OHL_Sig'])}{row_idx}",
-                            fmt(bg=base_bg, fg=C["muted"]))
-            except Exception as row_err:
-                print(f"  Row {row_idx} format error: {row_err}  meta={meta}")
-                continue
-except Exception as e:
-    print(f"Batch formatting error: {e}")
-     import traceback
+                            f"{col_letter(CI['Change%'])}{row_idx}",
+                            fmt(bg=base_bg, fg=chg_fg, bold=True))
+
+                        # VRSI cell
+                        vrsi_fg = (C["green"] if vrsi_val > 60 else
+                                   C["red"] if vrsi_val < 40 else
+                                   C["yellow"])
+                        b.format_cell_range(ws,
+                            f"{col_letter(CI['VRSI'])}{row_idx}",
+                            fmt(bg=base_bg, fg=vrsi_fg, bold=True))
+
+                        # Score cell
+                        score_fg = (C["green"] if score >= 7 else
+                                    C["yellow"] if score >= 5 else
+                                    C["red"])
+                        b.format_cell_range(ws,
+                            f"{col_letter(CI['Score'])}{row_idx}",
+                            fmt(bg=base_bg, fg=score_fg, bold=True))
+
+                        # VWAP_Sig cell
+                        vsig_fg = (C["green"] if vwap_sig == "ABOVE" else
+                                   C["red"] if vwap_sig == "BELOW" else
+                                   C["yellow"])
+                        b.format_cell_range(ws,
+                            f"{col_letter(CI['VWAP_Sig'])}{row_idx}",
+                            fmt(bg=base_bg, fg=vsig_fg, bold=True))
+
+                        # VPOC_Sig cell
+                        vpoc_sig_val = rows[row_idx - 1][CI["VPOC_Sig"]]
+                        vpsig_fg = (C["teal"] if vpoc_sig_val == "ABOVE" else
+                                    C["red"] if vpoc_sig_val == "BELOW" else
+                                    C["orange"])
+                        b.format_cell_range(ws,
+                            f"{col_letter(CI['VPOC_Sig'])}{row_idx}",
+                            fmt(bg=base_bg, fg=vpsig_fg, bold=True))
+
+                        # VPA_Sig cell
+                        vpa_fg = VPA_FG.get(vpa_sig, C["gray"])
+                        b.format_cell_range(ws,
+                            f"{col_letter(CI['VPA_Sig'])}{row_idx}",
+                            fmt(bg=base_bg, fg=vpa_fg, bold=True))
+
+                        # OHL_Sig cell
+                        if ohl_sig == "OHL_BULL":
+                            b.format_cell_range(ws,
+                                f"{col_letter(CI['OHL_Sig'])}{row_idx}",
+                                fmt(bg=C["ohl_bull"], fg=C["green"], bold=True))
+                        elif ohl_sig == "OHL_BEAR":
+                            b.format_cell_range(ws,
+                                f"{col_letter(CI['OHL_Sig'])}{row_idx}",
+                                fmt(bg=C["ohl_bear"], fg=C["red"], bold=True))
+                        else:
+                            b.format_cell_range(ws,
+                                f"{col_letter(CI['OHL_Sig'])}{row_idx}",
+                                fmt(bg=base_bg, fg=C["muted"]))
+                except Exception as row_err:
+                    print(f"  Row {row_idx} format error: {row_err}  meta={meta}")
+                    continue
+        print("  ✓ Formatting applied")
+    except Exception as e:
+        import traceback
         print(f"  Formatting error: {e}")
         traceback.print_exc()
-    # ↑ REPLACE until here
-
-        print("  ✓ Formatting applied")
-
-    except Exception as e:
-        print(f"  Formatting error: {e}")
         print("  (Data still written — only colours affected)")
-
 """
 def write_to_sheets_old(ws, stock_results, index_results, scan_time):
 
