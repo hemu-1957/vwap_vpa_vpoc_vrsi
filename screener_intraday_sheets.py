@@ -360,7 +360,7 @@ COL_WIDTHS = [
 
 #def write_to_sheets(ws, stock_results, index_results, scan_time):
 # Replace ws with your actual worksheet object
-def write_to_sheets(ws, mock_stock_results, mock_index_results, scan_time="TEST")
+def write_to_sheets(ws, mock_stock_results, mock_index_results, scan_time="TEST"):
 
 
     rows     = []
