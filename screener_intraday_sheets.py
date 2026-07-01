@@ -31,7 +31,7 @@ from indicators import (
     compute_vwap, compute_vpoc, compute_vpa,
     compute_vrsi, compute_atr, compute_ohl_signal, build_signals
 )
-
+from fnostocks import FNO_STOCKS
 warnings.filterwarnings("ignore")
 
 # ════════════════════════════════════════════
@@ -123,7 +123,7 @@ def get_worksheet():
     except gspread.exceptions.WorksheetNotFound:
         ws = wb.add_worksheet(title="Intraday_5min", rows=300, cols=30)
     return ws
-
+"""
 # ════════════════════════════════════════════
 #  STOCKS
 # ════════════════════════════════════════════
@@ -175,7 +175,7 @@ FNO_STOCKS = {
     "RECLTD"     : ("NSE_EQ|INE020B01018", "Finance"),
     "IRFC"       : ("NSE_EQ|INE053F01010", "Finance"),
 }
-
+"""
 INDEX_ANALYSIS = {
     "NIFTY 50"  : "NSE_INDEX|Nifty 50",
     "BANKNIFTY" : "NSE_INDEX|Nifty Bank",
