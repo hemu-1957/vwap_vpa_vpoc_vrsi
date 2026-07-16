@@ -856,6 +856,8 @@ def save_to_csv(stock_results, index_results, scan_time):
 
 if __name__ == "__main__":
     main()
+        save_to_csv(results, index_results, scan_time)
+
 """
 if __name__ == "__main__":
     # Detect market closed (or just force test mode)
