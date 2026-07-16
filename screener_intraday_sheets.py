@@ -817,7 +817,10 @@ def main():
     print("\n  Writing to Google Sheets...")
     write_to_sheets(ws, results, index_results, scan_time)
     print("\n  ✓ Done.\n")
+    # NEW: also save to CSV archive
+    save_to_csv(results, index_results, scan_time)
 
+    print("\n  ✓ Done.\n")
 def save_to_csv(stock_results, index_results, scan_time):
     ts = datetime.datetime.now(IST).strftime("%Y%m%d_%H%M")
     os.makedirs("output", exist_ok=True)
@@ -856,8 +859,7 @@ def save_to_csv(stock_results, index_results, scan_time):
 
 if __name__ == "__main__":
     main()
-    save_to_csv(results, index_results, scan_time)
-
+    
 """
 if __name__ == "__main__":
     # Detect market closed (or just force test mode)
