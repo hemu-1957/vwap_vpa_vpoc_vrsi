@@ -821,6 +821,7 @@ def main():
     save_to_csv(results, index_results, scan_time)
 
     print("\n  ✓ Done.\n")
+  
 def save_to_csv(stock_results, index_results, scan_time):
     ts = datetime.datetime.now(IST).strftime("%Y%m%d_%H%M")
     os.makedirs("output", exist_ok=True)
@@ -856,7 +857,7 @@ def save_to_csv(stock_results, index_results, scan_time):
         writer.writerows(rows)
 
     print(f"  ✓ Local archive written: {filename}")
-
+    
 if __name__ == "__main__":
     main()
     
