@@ -15,7 +15,7 @@ Sheet layout:
   Row 5+      : F&O stocks sorted by score ↓
 """
 
-import os, sys, time, json, datetime, warnings
+import os, sys, time, json, datetime, warnings, csv
 import requests
 import pandas as pd
 import numpy as np
@@ -817,6 +817,42 @@ def main():
     print("\n  Writing to Google Sheets...")
     write_to_sheets(ws, results, index_results, scan_time)
     print("\n  ✓ Done.\n")
+
+def save_to_csv(stock_results, index_results, scan_time):
+    ts = datetime.datetime.now(IST).strftime("%Y%m%d_%H%M")
+    os.makedirs("output", exist_ok=True)
+    filename = f"output/screener_{ts}.csv"
+
+    # Build rows same as Google Sheets
+    rows = []
+    rows.append(COLS)
+
+    def build_row(r):
+        return [r["Symbol"], r["Sector"], r["Price"], r["Change%"],
+                r["VWAP"], r["VWAP_Diff"], r["VWAP_Sig"],
+                r["VPOC"], r["VPOC_Diff"], r["VPOC_Sig"],
+                r["VRSI"], r["VRSI_Sig"],
+                r["VPA_Sig"], r["VPA_Ratio"],
+                r["ATR%"], r["ATR_Abs"], r["ATR_Sig"],
+                r["Score"], r["Signal"], r["Side"],
+                r["Entry"], r["StopLoss"], r["SL%"],
+                r["Target1"], r["Target2"], r["T1%"], r["T2%"], r["RR"],
+                r["OHL_Sig"],
+                r["Volume"], r["LastCandle"], r["Bars"], scan_time]
+
+    if index_results:
+        for r in index_results:
+            rows.append(build_row(r))
+
+    for r in sorted(stock_results, key=lambda x: x["Score"], reverse=True):
+        rows.append(build_row(r))
+
+    # Write CSV
+    with open(filename, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerows(rows)
+
+    print(f"  ✓ Local archive written: {filename}")
 
 if __name__ == "__main__":
     main()
