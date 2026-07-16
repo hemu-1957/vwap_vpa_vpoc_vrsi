@@ -822,12 +822,13 @@ def main():
 
     print("\n  ✓ Done.\n")
   
+import os, csv
+
 def save_to_csv(stock_results, index_results, scan_time):
     ts = datetime.datetime.now(IST).strftime("%Y%m%d_%H%M")
     os.makedirs("output", exist_ok=True)
     filename = f"output/screener_{ts}.csv"
 
-    # Build rows same as Google Sheets
     rows = []
     rows.append(COLS)
 
@@ -851,13 +852,12 @@ def save_to_csv(stock_results, index_results, scan_time):
     for r in sorted(stock_results, key=lambda x: x["Score"], reverse=True):
         rows.append(build_row(r))
 
-    # Write CSV
     with open(filename, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerows(rows)
 
     print(f"  ✓ Local archive written: {filename}")
-    
+
 if __name__ == "__main__":
     main()
     
