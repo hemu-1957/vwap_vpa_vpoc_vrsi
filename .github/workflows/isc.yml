@@ -1,0 +1,81 @@
+name: Intraday Screener → Google Sheets + Archive
+
+on:
+  schedule:
+    # Pre-open buffer (09:10 IST = 03:40 UTC)
+    - cron: "40 3 * * 1-5"
+
+    # 09:15–15:30 IST → 03:45–10:00 UTC
+    - cron: "45-59/5 3 * * 1-5"   # 09:15–09:55 IST
+    - cron: "0-55/5 4 * * 1-5"    # 10:00–10:55 IST
+    - cron: "0-55/5 5 * * 1-5"    # 11:00–11:55 IST
+    - cron: "0-55/5 6 * * 1-5"    # 12:00–12:55 IST
+    - cron: "0-55/5 7 * * 1-5"    # 13:00–13:55 IST
+    - cron: "0-55/5 8 * * 1-5"    # 14:00–14:55 IST
+    - cron: "0-55/5 9 * * 1-5"    # 15:00–15:25 IST
+
+    # Final scan at close (15:30 IST = 10:00 UTC)
+    - cron: "0 10 * * 1-5"
+
+  # Allow manual trigger any time from GitHub Actions tab
+  workflow_dispatch:
+
+jobs:
+  scan:
+    name: Run Intraday Screener
+    runs-on: ubuntu-latest
+    timeout-minutes: 12        # scan takes ~3-4 min; kill if stuck
+
+    steps:
+      # ── 1. Checkout repo ───────────────────────────────────────
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ── 2. Python 3.11 ─────────────────────────────────────────
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      # ── 3. Install dependencies ────────────────────────────────
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install \
+            requests \
+            pandas \
+            numpy \
+            gspread \
+            oauth2client \
+            gspread-formatting
+
+      # ── 4. Run screener ─────────────────────────────────────────
+      - name: Run Intraday Screener
+        env:
+          UPSTOX_TOKEN:       ${{ secrets.UPSTOX_TOKEN }}
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          MY_SHEET:           ${{ secrets.MY_SHEET }}
+        run: |
+          python screener_intraday_sheets.py
+
+      # ── 5. Archive outputs with timestamp ───────────────────────
+      - name: Save historical reports
+        run: |
+          mkdir -p aircraft_reports
+          ts=$(date +'%Y%m%d_%H%M')
+          cp output/vpa.csv   aircraft_reports/vpa_${ts}.csv
+          cp output/vrsi.csv  aircraft_reports/vrsi_${ts}.csv
+          cp output/vpoc.csv  aircraft_reports/vpoc_${ts}.csv
+          cp output/vwap.csv  aircraft_reports/vwap_${ts}.csv
+          # If your screener produces one combined file, just copy that instead:
+          # cp output/screener_intraday.csv aircraft_reports/screener_${ts}.csv
+
+      # ── 6. Commit & push archive ────────────────────────────────
+      - name: Commit & push archive
+        run: |
+          git config --global user.name "github-actions"
+          git config --global user.email "actions@github.com"
+          git add aircraft_reports/*.csv
+          git commit -m "Archive screener snapshot $(date)"
+          git push
