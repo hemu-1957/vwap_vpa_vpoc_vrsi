@@ -827,7 +827,8 @@ import os, csv
 def save_to_csv(stock_results, index_results, scan_time):
     ts = datetime.datetime.now(IST).strftime("%Y%m%d_%H%M")
     os.makedirs("output", exist_ok=True)
-    filename = f"output/screener_{ts}.csv"
+    #filename = f"output/screener_{ts}.csv"
+    filename = f"output/screener.csv"
 
     rows = []
     rows.append(COLS)
