@@ -60,11 +60,30 @@ jobs:
           python screener_intraday_sheets.py
 
       # ── 5. Archive outputs with timestamp ───────────────────────
+      - name: Run screener + archive
+        run: |
+          mkdir -p aircraft_reports
+          ts=$(date +'%Y%m%d_%H%M')
+
+          # Run screener with fixed output name
+          python screener_intraday_sheets.py -o output/screener.csv
+
+          # Archive with timestamp
+          cp output/screener.csv aircraft_reports/screener_${ts}.csv
+
       - name: Save historical reports
         run: |
           mkdir -p aircraft_reports
           ts=$(date +'%Y%m%d_%H%M')
           cp output/screener_${ts}.csv aircraft_reports/screener_${ts}.csv
+      - name: Save historical screener
+        run: |
+          mkdir -p aircraft_reports
+          ts=$(date +'%Y%m%d_%H%M')
+          cp output/screener_${ts}.csv aircraft_reports/screener_${ts}.csv
+
+
+  
 
 
 
