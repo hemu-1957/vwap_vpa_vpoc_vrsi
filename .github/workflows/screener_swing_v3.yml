@@ -1,0 +1,46 @@
+name: Swing Screener
+
+on:
+  schedule:
+    # Run after the Indian market closes, Monday–Friday (15:40 IST).
+    - cron: "40 15 * * 1-5"
+      timezone: Asia/Kolkata
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run-swing:
+    name: Run Swing Screener
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install \
+            requests \
+            pandas \
+            numpy \
+            gspread \
+            oauth2client
+
+      - name: Run swing screener
+        env:
+          UPSTOX_TOKEN: ${{ secrets.UPSTOX_TOKEN }}
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          MY_SHEET: ${{ secrets.MY_SHEET }}
+        run: |
+          python screener_swing.py
