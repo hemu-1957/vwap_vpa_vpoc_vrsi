@@ -25,14 +25,37 @@ LOOKBACK_DAYS = 5
 
 # ── Token check ───────────────
 def check_token():
-    url = f"{BASE_URL}/user/profile"
-    r = requests.get(url, headers=HEADERS, timeout=10)
-    if r.status_code == 200:
-        print("✓ Token is valid")
-        return True
-    else:
-        print("✗ Token invalid:", r.status_code, r.text)
+    if not ACCESS_TOKEN:
+        print("ERROR: UPSTOX_TOKEN secret is not set.")
         return False
+
+    # Probe the same Upstox candle API family used by the intraday screener.
+    # /user/profile can be blocked by account IP/API restrictions even when
+    # candle requests are permitted, so it is not a suitable preflight check.
+    url = f"{BASE_URL}/historical-candle/intraday/NSE_INDEX%7CNifty%2050/1minute"
+    try:
+        response = requests.get(url, headers=HEADERS, timeout=10)
+    except requests.RequestException as exc:
+        print(f"ERROR: Could not reach Upstox candle API: {exc}")
+        return False
+
+    if response.status_code == 200:
+        print("✓ Token accepted by Upstox candle API")
+        return True
+
+    print(f"✗ Upstox candle API check failed: HTTP {response.status_code}")
+    try:
+        payload = response.json()
+        errors = payload.get("errors", [])
+        if errors:
+            print("  API error:", "; ".join(
+                str(error.get("message", error)) for error in errors
+            ))
+        else:
+            print("  Response:", response.text[:500])
+    except ValueError:
+        print("  Response:", response.text[:500])
+    return False
 
 # ── Google Sheets connection ───────────────
 def get_worksheet():
@@ -67,9 +90,13 @@ def write_to_sheets(results):
 # (Use the same code you uploaded — only difference is the token check + Sheets functions above)
 
 def main():
+    # The checked-in file must include the swing scan implementation. Fail clearly
+    # instead of reaching a NameError after the API check.
+    if "run_scan" not in globals():
+        print("ERROR: run_scan() is not defined in screener_swing.py; the swing scan implementation is missing.")
+        sys.exit(1)
     if not check_token():
         sys.exit(1)
-    # run_scan() is your existing function from the uploaded file
     run_scan(demo=False)
 
 if __name__=="__main__":
