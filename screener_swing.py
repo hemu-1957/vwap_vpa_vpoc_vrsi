@@ -1,4 +1,4 @@
-"""Swing screener using Upstox 30-minute candles and Google Sheets."""
+"""Swing screener using Upstox 30-minute candles and Google Sheets.sheet vwap_vpa_vrsi_vpoc and tab swing"""
 
 import datetime
 import json
